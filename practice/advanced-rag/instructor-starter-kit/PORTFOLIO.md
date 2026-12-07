@@ -1,0 +1,35 @@
+# My Safety RAG Portfolio
+
+## Chapter 01 — Basic RAG baseline
+
+> 실제로 실행·확인한 항목만 PASS로 적었고, 실행하지 않은 항목은 NOT_RUN / HOLD로 남겼습니다.
+> 비밀값·토큰·원본 PDF·보호된 Trace URL은 포함하지 않습니다.
+
+- **서비스 목적과 대상 사용자**: 현장 작업자와 안전관리자가 승인된 산업안전 문서에서 근거를 찾고 출처를 확인하도록 돕는 교육용 서비스. 근거가 부족하거나 충돌하면 답변을 보류하며 현장 판단·법적 적합성의 최종 결정을 대체하지 않는다.
+- **전체 아키텍처와 오늘 구현한 빌딩블록**: React(Vite) UI → FastAPI `/api/query` → route → retrieve → specialist(LangGraph) → (LIVE일 때) Supabase pgvector Top-4 + ChatOpenAI. 오늘 직접 다룬 부분은 React UI의 근거 표시, MOCK 계약 검증, PDF 품질 Dry-run. 부가 실습으로 개인 Supabase 스키마에 CRUD API(Health·Create, Bearer 토큰 보호)를 연결했다.
+- **직접 수정한 기능 및 파일**:
+  - `src.jsx`: 제목 개인화(`나의 산업안전 AI`), 배경색, "검색 후보 근거" 섹션 추가(sources 없으면 안내 문구). 기존 `ask` 흐름, `live=false` 기본값, 안전 문구, 상태 줄, JSON 출력은 유지.
+  - `api/crud.py`, `api/index.py`(Router 등록), `requirements.txt`(`psycopg[binary]`), `.env.example`, `pytest.ini`(루트의 수동 DB 확인 스크립트가 pytest에 수집되지 않도록 `tests/`만 지정).
+- **데이터셋 버전 / 모델 / 임베딩 / Top-K**: 문서는 한국산업안전보건공단 안전대 ABC OPS 웹용·인쇄용 PDF(각 3페이지). 웹용 SHA256 `d0b34baa…bd83b`, 인쇄용 SHA256 `73d5b3b7…2820`. 임베딩/채팅 모델·Top-K(4)는 설정 기준값이며 **LIVE 미실행(HOLD)** — `OPENAI_API_KEY`, `CHAT_MODEL`, `SUPABASE_*`, `POC_TOKEN` 미설정.
+- **실제 측정한 지표와 한계**:
+  - PDF 추출 문자 수(페이지 1/2/3): pypdf 381/512/707, pypdfium2 394/505/710 (웹용·인쇄용 동일). pypdf는 한글 매핑 FAIL, pypdfium2는 PASS.
+  - Dry-run(`--parser auto`): 상태 PASS, parser=pypdfium2(pypdf FAIL → fallback), 3 chunks, chunk 크기 1000 / 간격 800(overlap 200), `embedding_calls=0`, `db_writes=0`, 종료 코드 0.
+  - 한계: 문자 수와 Dry-run PASS는 표·레이아웃 보존이나 답변 정확도를 보장하지 않는다. 실제 검색 품질(Hit@4)·답변 정확도·보류 적절성·지연·비용은 **NOT_RUN**.
+- **테스트/빌드 결과**:
+  - `python -m pytest -q`: 350 passed (루트의 `db_*_test.py` 3개는 입력을 요구해 수집에서 제외하도록 `pytest.ini` 추가).
+  - MOCK 계약: `/api/health` ok, 법령→regulation·보류·sources=[], 예방→prevention·보류·sources=[], 빈 질문 422, live 무토큰 403.
+  - Fixture 단위 테스트(`test_fixture_rag`): 7 tests OK (LIVE 결과와 별도 기록).
+  - `vite build`: 성공(22 modules). 브라우저에서 MOCK 질문 시 "표시할 검색 후보가 없습니다." 문구와 기존 JSON 출력 확인.
+  - CRUD: 토큰 없음/오류 403, 올바른 토큰 200(Health), 빈·초과 길이 입력 422, Create 201(테스트 행 1건 등록).
+- **Preview URL (공개 가능할 때)**: HOLD — 개인 브랜치 Push 및 Vercel Preview 미실시.
+- **다음 Chapter에서 개선할 점**: 강사 제공 키로 실제 LIVE 적재·응답 확인과 LangSmith Trace 기록, 개발셋 기준선 측정, sources에 문서 ID·버전·원문 링크 추가, CH02에서 Model/Prompt/LCEL 경계 정리.
+
+## 종료 증거 현황
+
+| 항목 | 상태 |
+|---|---|
+| pytest / MOCK 계약 / PDF 해시·Dry-run / Fixture | PASS |
+| 개인 React UI(근거 표시) / build | PASS |
+| Supabase `poc_chunks` SQL(STEP 08) | NOT_RUN |
+| 실제 적재·LIVE 응답·LangSmith Trace·개발셋 기준선 | HOLD (키·승인 필요) |
+| 개인 브랜치 Push·PR·Vercel Preview | NOT_RUN |

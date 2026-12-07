@@ -335,3 +335,8 @@ except Exception as _exc:  # noqa: BLE001
     def agent_unavailable(rest: str = ""):
         raise HTTPException(503, f"Agent API unavailable in this deployment ({_agent_import_error})")
     app.include_router(agent_router)
+
+# CRUD API Router
+from api.crud import router as crud_router
+
+app.include_router(crud_router)
