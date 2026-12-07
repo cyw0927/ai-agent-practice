@@ -25,8 +25,9 @@
 - **Vercel 배포 증거 (2026-12-07)**: 프로젝트 `cyw0927_1`(team `kant-01`), Git 연결 `cyw0927/ai-agent-practice`(개인 Fork), Root Directory `practice/advanced-rag/instructor-starter-kit`, Vite. 대상 브랜치 `day1-ui`, 커밋 `2fb6400`, 빌드 READY. 접근은 Vercel 인증 보호 상태이며 로그인한 브라우저에서 확인했다.
   - `/api/health` → `{"status":"ok","mode":"instructor-poc"}`
   - 화면 제목 `나의 산업안전 AI`, MOCK 질문 `예방` → HTTP 200, `mode=MOCK`, `route=prevention`, 보류 답변, `sources=[]`, `embedding_calls=0`, `llm_calls=0`, "검색 후보 근거" 섹션에 빈 목록 문구 표시.
-  - `/api/crud/health` → `CRUD token is not configured`(비밀값 미등록이라 의도된 동작).
-  - Vercel 환경변수: 비밀이 아닌 7개(`CRUD_ENABLED`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SCHEMA`, `DB_SSLMODE`)를 Production에만 등록. `DB_PASSWORD`, `CRUD_API_TOKEN`은 본인이 대시보드에서 직접 입력해야 하며 **미등록(HOLD)** → Vercel에서의 INSERT는 NOT_RUN.
+  - Vercel 환경변수(Production 전용): 비밀이 아닌 7개(`CRUD_ENABLED`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SCHEMA`, `DB_SSLMODE`)와 비밀 2개(`DB_PASSWORD`, `CRUD_API_TOKEN`, Sensitive)를 등록했다. 비밀 2개는 본인이 대시보드에서 직접 입력했고, 값은 이 문서나 저장소에 남기지 않았다.
+  - 비밀값 등록 전 `/api/crud/health`(토큰 없음) → `CRUD token is not configured`(503). 등록 후 Redeploy(`main` `c0f7dd2`, Production Ready) → `Unauthorized CRUD request`(403)로 바뀌어 서버가 토큰을 읽는 것을 확인했다.
+  - **Vercel 화면 INSERT**: Production URL에서 올바른 토큰으로 INSERT → `INSERT PASS`(HTTP 201). 연결 구간: Vercel(서버리스 FastAPI, Bearer 검사) → Supabase Pooler → 개인 스키마 `ax2_cyw0927.crud_test`. 결과는 본인이 화면에서 직접 확인했다(응답 id·시각은 기록하지 않음).
   - 한계: 이 첫 배포는 새 프로젝트의 첫 배포라 target이 `production`으로 생성됐다(환경변수·LIVE 없음). 이후 `day1-ui` 푸시부터는 Preview로 처리된다. Vercel→Supabase 통합 검색은 증명하지 않는다.
 - **Preview URL (공개 가능할 때)**: 별칭 `https://cyw09271-git-day1-ui-kant-01.vercel.app` (인증 보호됨, 비공개).
 - **다음 Chapter에서 개선할 점**: 강사 제공 키로 실제 LIVE 적재·응답 확인과 LangSmith Trace 기록, 개발셋 기준선 측정, sources에 문서 ID·버전·원문 링크 추가, CH02에서 Model/Prompt/LCEL 경계 정리.
@@ -42,4 +43,4 @@
 | 개인 브랜치 Push·PR | PASS (PR cyw0927/ai-agent-practice#1) |
 | Vercel 배포(health·MOCK) | PASS (프로젝트 `cyw0927_1`, 커밋 `2fb6400`) |
 | CRUD INSERT (로컬 화면) | PASS (HTTP 201, id=7) |
-| CRUD INSERT (Vercel) | HOLD (`DB_PASSWORD`·`CRUD_API_TOKEN` 직접 입력 후 Redeploy 필요) |
+| CRUD INSERT (Vercel Production) | PASS (HTTP 201, 비밀값 등록·Redeploy 후 본인이 화면에서 확인) |
