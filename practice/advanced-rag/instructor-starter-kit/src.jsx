@@ -268,8 +268,8 @@ function App() {
   }
 
   return (
-    <main style={{ maxWidth: 720, margin: '40px auto', padding: 24, fontFamily: 'system-ui' }}>
-      <h1>산업안전 AI — 강사용 PoC</h1>
+    <main style={{ maxWidth: 720, margin: '40px auto', padding: 24, fontFamily: 'system-ui', backgroundColor: '#eff6ff' }}>
+      <h1>나의 산업안전 AI</h1>
       <p>교육용 파일럿 · 현장 안전 판단을 대체하지 않습니다.</p>
       <form onSubmit={ask}>
         <textarea required maxLength={1000} value={question} onChange={(e) => setQuestion(e.target.value)} style={{ width: '100%' }} />
@@ -296,6 +296,23 @@ function App() {
               ))}
             </p>
           )}
+          <section id="evidence" aria-label="검색 후보 근거">
+            <h2>검색 후보 근거</h2>
+            {Array.isArray(result.body?.sources) && result.body.sources.length > 0 ? (
+              <ul>
+                {result.body.sources.map((source, index) => (
+                  <li key={source.id ?? index}>
+                    {source.source ?? '출처 미확인'} · 페이지 {source.page ?? '미확인'}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>표시할 검색 후보가 없습니다.</p>
+            )}
+            <p style={{ fontSize: 12, color: '#475569' }}>
+              검색 후보 표시이며 검증된 인용이 아닙니다. 답변 근거는 원문 페이지에서 직접 확인하세요.
+            </p>
+          </section>
           {result.body !== null && <pre id="body" style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(result.body, null, 2)}</pre>}
         </section>
       )}
