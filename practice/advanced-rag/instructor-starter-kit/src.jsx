@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import CrudPanel from './CrudPanel.jsx';
 
 // Turns a fetch outcome into one of: network failure, HTTP response with JSON body, HTTP response without JSON body.
 async function callQuery(question, live, token) {
@@ -318,6 +319,7 @@ function App() {
       )}
       <AgentPanel />
       <DocumentRegistration />
+      <CrudPanel />
     </main>
   );
 }
