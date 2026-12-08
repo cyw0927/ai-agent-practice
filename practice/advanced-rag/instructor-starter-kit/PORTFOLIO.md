@@ -1,5 +1,32 @@
 # My Safety RAG Portfolio
 
+## 한눈에 보기 (요약)
+
+**무엇을 만드나**: 산업안전 PDF를 근거로 질문에 답하고 출처(문서·페이지)를 보여주는 교육용 AI 서비스(RAG). 근거가 부족하면 답변을 보류한다. Chapter 01은 완성품이 아니라, 이후 개선을 비교하기 위한 **재현 가능한 기준선**을 만드는 단계다.
+
+```
+질문 → 관련 문서 조각 검색 → 그 조각을 근거로 AI 답변 → 출처 표시 (근거 부족이면 보류)
+```
+
+**도구별 역할**
+
+| 도구 | 역할 | 이 프로젝트에서 |
+|---|---|---|
+| 내 컴퓨터 | 코드 수정·시험 | `practice/advanced-rag/instructor-starter-kit` |
+| GitHub | 코드 보관·변경 이력 | 개인 포크 `cyw0927/ai-agent-practice` (브랜치 → PR → `main`) |
+| Vercel | 웹 화면·API 배포 | 프로젝트 `cyw0927_1` |
+| Supabase | 데이터 저장(DB) | 개인 스키마 `ax2_cyw0927` (계정·스키마는 발급받은 것, 직접 만든 것은 `crud_test` 테이블) |
+
+**지금까지 실제로 확인한 것**
+- 로컬 MOCK API 계약, PDF 2개 해시·파서 비교(pypdf 한글 깨짐 / pypdfium2 정상), 적재 Dry-run PASS(3청크, 외부 호출 0), `pytest` 354 passed, `vite build` 성공.
+- 화면에 "검색 후보 근거" 섹션을 직접 추가(기존 질문 흐름·안전 문구·JSON 출력 유지).
+- 토큰 보호 CRUD API: Create는 로컬·Vercel Production 모두 DB 저장 확인, Read/Update/Delete는 로컬 API에서 새로 만든 행 1건으로만 확인(Vercel 화면 R/U/D는 NOT_RUN).
+- 개인 포크 PR #1~#6 머지, Vercel 배포와 환경변수 등록(비밀값은 본인이 직접 입력).
+
+**아직 못 한 것 (HOLD / NOT_RUN)**: 실제 AI 답변(LIVE)·LangSmith 추적·개발셋 기준선(강사 제공 키·설정 필요), 벡터 거리 SQL(개인 계정에 `extensions` 스키마 사용 권한 없음), Vercel 화면 R/U/D. 아래 본문의 PASS는 실제로 실행·확인한 항목만 적었다.
+
+---
+
 ## Chapter 01 — Basic RAG baseline
 
 > 실제로 실행·확인한 항목만 PASS로 적었고, 실행하지 않은 항목은 NOT_RUN / HOLD로 남겼습니다.
