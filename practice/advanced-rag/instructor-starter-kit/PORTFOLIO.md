@@ -41,6 +41,7 @@
 - **실제 측정한 지표와 한계**:
   - PDF 추출 문자 수(페이지 1/2/3): pypdf 381/512/707, pypdfium2 394/505/710 (웹용·인쇄용 동일). pypdf는 한글 매핑 FAIL, pypdfium2는 PASS.
   - Dry-run(`--parser auto`): 상태 PASS, parser=pypdfium2(pypdf FAIL → fallback), 3 chunks, chunk 크기 1000 / 간격 800(overlap 200), `embedding_calls=0`, `db_writes=0`, 종료 코드 0.
+  - **청크 텍스트 적재(개인 스키마, 임베딩 없음, 2026-12-08)**: Dry-run과 같은 규칙(pypdfium2, 1000/800)으로 만든 청크 6개(웹용 3 + 인쇄용 3, 페이지 1~3)를 개인 스키마 `ax2_cyw0927.poc_chunks`(id·source·page·content·sha256·parser)에 저장했고, 조회로 파일별 3건·페이지 1~3을 확인했다. OpenAI·LangSmith 등 외부 호출은 없었고, 삭제·초기화도 하지 않았다(`ON CONFLICT DO NOTHING`). 공식 `public.poc_chunks`(vector(1536))와는 다른 테이블이며 `embedding` 컬럼이 없어 **벡터 검색은 불가**하다 — 임베딩 생성은 OpenAI 키(HOLD), 벡터 컬럼은 `extensions` 스키마 사용 권한(HOLD)이 필요하다.
   - 한계: 문자 수와 Dry-run PASS는 표·레이아웃 보존이나 답변 정확도를 보장하지 않는다. 실제 검색 품질(Hit@4)·답변 정확도·보류 적절성·지연·비용은 **NOT_RUN**.
 - **테스트/빌드 결과**:
   - `python -m pytest -q`: 350 passed (루트의 `db_*_test.py` 3개는 입력을 요구해 수집에서 제외하도록 `pytest.ini` 추가).
@@ -70,7 +71,8 @@
 | pytest / MOCK 계약 / PDF 해시·Dry-run / Fixture | PASS |
 | 개인 React UI(근거 표시) / build | PASS |
 | Supabase `poc_chunks` SQL(STEP 08) | NOT_RUN |
-| 실제 적재·LIVE 응답·LangSmith Trace·개발셋 기준선 | HOLD (키·승인 필요) |
+| 청크 텍스트 적재(개인 스키마, 임베딩 없음) | PASS (6청크, 파일별 3건·페이지 1~3 확인) |
+| 실제 적재(임베딩)·LIVE 응답·LangSmith Trace·개발셋 기준선 | HOLD (키·벡터 권한·승인 필요) |
 | 개인 브랜치 Push·PR | PASS (PR cyw0927/ai-agent-practice#1) |
 | Vercel 배포(health·MOCK) | PASS (프로젝트 `cyw0927_1`, 커밋 `2fb6400`) |
 | CRUD INSERT (로컬 화면) | PASS (HTTP 201, id=7) |
