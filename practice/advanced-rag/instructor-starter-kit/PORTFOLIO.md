@@ -29,6 +29,8 @@
   - 비밀값 등록 전 `/api/crud/health`(토큰 없음) → `CRUD token is not configured`(503). 등록 후 Redeploy(`main` `c0f7dd2`, Production Ready) → `Unauthorized CRUD request`(403)로 바뀌어 서버가 토큰을 읽는 것을 확인했다.
   - **Vercel 화면 INSERT**: Production URL에서 올바른 토큰으로 INSERT → `INSERT PASS - HTTP 201`, `operation=CREATE`, `id=8`, `created_at=2026-12-08T00:35:35Z`. 연결 구간: Vercel(서버리스 FastAPI, Bearer 검사) → Supabase Pooler → 개인 스키마 `ax2_cyw0927.crud_test`.
   - **DB 저장 확인**: 개인 계정(`ax2_cyw0927_user`)으로 읽기 전용 조회해 `id=8` 행이 같은 시각으로 저장된 것을 확인했다(이전 행 `id=7`은 로컬 화면 INSERT).
+  - **Read/Update/Delete (로컬 API, 2026-12-08)**: `api/crud.py`에 GET(목록·단건)·PUT·DELETE를 추가하고 로컬 서버(개인 스키마 연결)에서 새로 만든 행 1건(`id=9`)으로만 검증했다. 토큰 없는 목록/삭제 403 → 올바른 토큰으로 Create 201 → Read 200 → Update 200(내용 변경 확인) → 목록 200 → Delete 200 → 삭제 후 Read 404, 없는 id Update 404, `id=0` 422. 증거 행 `id=7`, `id=8`은 건드리지 않았다(목록에서 함께 조회됨). 같은 라우트의 메모리 저장소 테스트 4개 포함 pytest 354 passed.
+  - R/U/D의 Vercel Production 화면 확인은 NOT_RUN(배포 반영 후 직접 확인 필요).
   - 정정: 앞서 이 항목에 "PASS"를 먼저 적었으나 당시 DB에 Vercel 발 행이 없어 근거가 부족했다. 첫 시도는 토큰 불일치로 `HTTP 403 Unauthorized CRUD request`였고, 토큰 칸을 비우고 다시 입력한 뒤 위 결과가 나왔다.
   - 한계: 이 첫 배포는 새 프로젝트의 첫 배포라 target이 `production`으로 생성됐다(환경변수·LIVE 없음). 이후 `day1-ui` 푸시부터는 Preview로 처리된다. Vercel→Supabase 통합 검색은 증명하지 않는다.
 - **Preview URL (공개 가능할 때)**: 별칭 `https://cyw09271-git-day1-ui-kant-01.vercel.app` (인증 보호됨, 비공개).
@@ -46,3 +48,5 @@
 | Vercel 배포(health·MOCK) | PASS (프로젝트 `cyw0927_1`, 커밋 `2fb6400`) |
 | CRUD INSERT (로컬 화면) | PASS (HTTP 201, id=7) |
 | CRUD INSERT (Vercel Production) | PASS (HTTP 201, id=8, 개인 스키마 DB에서 행 저장 확인) |
+| CRUD Read/Update/Delete (로컬 API, 개인 스키마) | PASS (id=9 생성→조회→수정→삭제, 404·422 확인) |
+| CRUD Read/Update/Delete (Vercel Production 화면) | NOT_RUN |
