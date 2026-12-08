@@ -5,7 +5,8 @@ from pathlib import Path
 
 import psycopg
 from dotenv import load_dotenv
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import Path as PathParam
 from psycopg import sql
 from pydantic import BaseModel, Field
 
@@ -98,3 +99,86 @@ def create_item(body: CrudBody):
         raise
     except Exception:
         raise HTTPException(503, "Data creation failed") from None
+
+
+def _item(row, operation: str) -> dict:
+    return {
+        "status": "success",
+        "operation": operation,
+        "id": row[0],
+        "content": row[1],
+        "created_at": row[2],
+    }
+
+
+def _run(operation: str, query: str, params: tuple, *, many: bool = False, commit: bool = False):
+    """테이블 한 곳만 대상으로 쿼리 한 번을 실행한다. 행이 없으면 None/[]."""
+    try:
+        with closing(get_connection()) as conn:
+            with conn.cursor() as cur:
+                table = sql.Identifier(os.environ["DB_SCHEMA"], "crud_test")
+                cur.execute(sql.SQL(query).format(table), params)
+                rows = cur.fetchall() if many else cur.fetchone()
+            if commit:
+                conn.commit()
+        return rows
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, f"Data {operation} failed") from None
+
+
+@router.get("")
+def list_items(limit: int = Query(default=20, ge=1, le=100)):
+    rows = _run(
+        "read",
+        "SELECT id, content, created_at FROM {} ORDER BY id DESC LIMIT %s",
+        (limit,),
+        many=True,
+    )
+    return {
+        "status": "success",
+        "operation": "READ",
+        "count": len(rows),
+        "items": [
+            {"id": r[0], "content": r[1], "created_at": r[2]} for r in rows
+        ],
+    }
+
+
+@router.get("/{item_id}")
+def read_item(item_id: int = PathParam(ge=1)):
+    row = _run(
+        "read",
+        "SELECT id, content, created_at FROM {} WHERE id = %s",
+        (item_id,),
+    )
+    if row is None:
+        raise HTTPException(404, "Item not found")
+    return _item(row, "READ")
+
+
+@router.put("/{item_id}")
+def update_item(body: CrudBody, item_id: int = PathParam(ge=1)):
+    row = _run(
+        "update",
+        "UPDATE {} SET content = %s WHERE id = %s RETURNING id, content, created_at",
+        (body.content, item_id),
+        commit=True,
+    )
+    if row is None:
+        raise HTTPException(404, "Item not found")
+    return _item(row, "UPDATE")
+
+
+@router.delete("/{item_id}")
+def delete_item(item_id: int = PathParam(ge=1)):
+    row = _run(
+        "delete",
+        "DELETE FROM {} WHERE id = %s RETURNING id, content, created_at",
+        (item_id,),
+        commit=True,
+    )
+    if row is None:
+        raise HTTPException(404, "Item not found")
+    return _item(row, "DELETE")
