@@ -27,7 +27,9 @@
   - 화면 제목 `나의 산업안전 AI`, MOCK 질문 `예방` → HTTP 200, `mode=MOCK`, `route=prevention`, 보류 답변, `sources=[]`, `embedding_calls=0`, `llm_calls=0`, "검색 후보 근거" 섹션에 빈 목록 문구 표시.
   - Vercel 환경변수(Production 전용): 비밀이 아닌 7개(`CRUD_ENABLED`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SCHEMA`, `DB_SSLMODE`)와 비밀 2개(`DB_PASSWORD`, `CRUD_API_TOKEN`, Sensitive)를 등록했다. 비밀 2개는 본인이 대시보드에서 직접 입력했고, 값은 이 문서나 저장소에 남기지 않았다.
   - 비밀값 등록 전 `/api/crud/health`(토큰 없음) → `CRUD token is not configured`(503). 등록 후 Redeploy(`main` `c0f7dd2`, Production Ready) → `Unauthorized CRUD request`(403)로 바뀌어 서버가 토큰을 읽는 것을 확인했다.
-  - **Vercel 화면 INSERT**: Production URL에서 올바른 토큰으로 INSERT → `INSERT PASS`(HTTP 201). 연결 구간: Vercel(서버리스 FastAPI, Bearer 검사) → Supabase Pooler → 개인 스키마 `ax2_cyw0927.crud_test`. 결과는 본인이 화면에서 직접 확인했다(응답 id·시각은 기록하지 않음).
+  - **Vercel 화면 INSERT**: Production URL에서 올바른 토큰으로 INSERT → `INSERT PASS - HTTP 201`, `operation=CREATE`, `id=8`, `created_at=2026-12-08T00:35:35Z`. 연결 구간: Vercel(서버리스 FastAPI, Bearer 검사) → Supabase Pooler → 개인 스키마 `ax2_cyw0927.crud_test`.
+  - **DB 저장 확인**: 개인 계정(`ax2_cyw0927_user`)으로 읽기 전용 조회해 `id=8` 행이 같은 시각으로 저장된 것을 확인했다(이전 행 `id=7`은 로컬 화면 INSERT).
+  - 정정: 앞서 이 항목에 "PASS"를 먼저 적었으나 당시 DB에 Vercel 발 행이 없어 근거가 부족했다. 첫 시도는 토큰 불일치로 `HTTP 403 Unauthorized CRUD request`였고, 토큰 칸을 비우고 다시 입력한 뒤 위 결과가 나왔다.
   - 한계: 이 첫 배포는 새 프로젝트의 첫 배포라 target이 `production`으로 생성됐다(환경변수·LIVE 없음). 이후 `day1-ui` 푸시부터는 Preview로 처리된다. Vercel→Supabase 통합 검색은 증명하지 않는다.
 - **Preview URL (공개 가능할 때)**: 별칭 `https://cyw09271-git-day1-ui-kant-01.vercel.app` (인증 보호됨, 비공개).
 - **다음 Chapter에서 개선할 점**: 강사 제공 키로 실제 LIVE 적재·응답 확인과 LangSmith Trace 기록, 개발셋 기준선 측정, sources에 문서 ID·버전·원문 링크 추가, CH02에서 Model/Prompt/LCEL 경계 정리.
@@ -43,4 +45,4 @@
 | 개인 브랜치 Push·PR | PASS (PR cyw0927/ai-agent-practice#1) |
 | Vercel 배포(health·MOCK) | PASS (프로젝트 `cyw0927_1`, 커밋 `2fb6400`) |
 | CRUD INSERT (로컬 화면) | PASS (HTTP 201, id=7) |
-| CRUD INSERT (Vercel Production) | PASS (HTTP 201, 비밀값 등록·Redeploy 후 본인이 화면에서 확인) |
+| CRUD INSERT (Vercel Production) | PASS (HTTP 201, id=8, 개인 스키마 DB에서 행 저장 확인) |
