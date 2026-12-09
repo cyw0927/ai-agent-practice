@@ -164,20 +164,27 @@ def retrieve(s: State):
     if not s["live"]:
         return {"evidence": []}
     from langchain_openai import OpenAIEmbeddings
-    from supabase import create_client
-    from supabase.lib.client_options import SyncClientOptions
+    from scripts.personal_db import PersonalDb, personal_backend
     # One request each, no retries; raw text (no tiktoken encoding download). Every HTTP request actually sent
     # is counted by the client's event hook, so the reported counts are measured, not assumed.
     # Configuration is validated before any provider call: a misconfiguration costs nothing (fails closed, 503).
     hybrid = data_mode() == "hybrid"
     rpc = hybrid_rpc() if hybrid else retrieval_rpc()
+    personal = personal_backend()  # RAG_DB_BACKEND=personal: personal DB account + DB_SCHEMA, no service_role key
+    if personal and (hybrid or rpc != "poc_match_chunks"):
+        raise ValueError("RAG_DB_BACKEND=personal supports only RAG_DATA_MODE=legacy with poc_match_chunks")
     sent = {}
     embedder = OpenAIEmbeddings(model="text-embedding-3-small", request_timeout=LIVE_TIMEOUT_EMBED_S, max_retries=0,
                                 check_embedding_ctx_length=False,
                                 http_client=counted_client(sent, "embedding", LIVE_TIMEOUT_EMBED_S))
-    db = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"],
-                       options=SyncClientOptions(postgrest_client_retry=False, postgrest_client_timeout=LIVE_TIMEOUT_DB_S,
-                                                 httpx_client=counted_client(sent, "db", LIVE_TIMEOUT_DB_S)))
+    if personal:
+        db = PersonalDb()
+    else:
+        from supabase import create_client
+        from supabase.lib.client_options import SyncClientOptions
+        db = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"],
+                           options=SyncClientOptions(postgrest_client_retry=False, postgrest_client_timeout=LIVE_TIMEOUT_DB_S,
+                                                     httpx_client=counted_client(sent, "db", LIVE_TIMEOUT_DB_S)))
     if hybrid:
         from scripts.evidence import CANDIDATES, question_parts, select_evidence
         queries = [s["question"], *question_parts(s["question"])]

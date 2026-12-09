@@ -42,6 +42,12 @@
   - PDF 추출 문자 수(페이지 1/2/3): pypdf 381/512/707, pypdfium2 394/505/710 (웹용·인쇄용 동일). pypdf는 한글 매핑 FAIL, pypdfium2는 PASS.
   - Dry-run(`--parser auto`): 상태 PASS, parser=pypdfium2(pypdf FAIL → fallback), 3 chunks, chunk 크기 1000 / 간격 800(overlap 200), `embedding_calls=0`, `db_writes=0`, 종료 코드 0.
   - **청크 텍스트 적재(개인 스키마, 임베딩 없음, 2026-12-08)**: Dry-run과 같은 규칙(pypdfium2, 1000/800)으로 만든 청크 6개(웹용 3 + 인쇄용 3, 페이지 1~3)를 개인 스키마 `ax2_cyw0927.poc_chunks`(id·source·page·content·sha256·parser)에 저장했고, 조회로 파일별 3건·페이지 1~3을 확인했다. OpenAI·LangSmith 등 외부 호출은 없었고, 삭제·초기화도 하지 않았다(`ON CONFLICT DO NOTHING`). 공식 `public.poc_chunks`(vector(1536))와는 다른 테이블이며 `embedding` 컬럼이 없어 **벡터 검색은 불가**하다 — 임베딩 생성은 OpenAI 키(HOLD), 벡터 컬럼은 `extensions` 스키마 사용 권한(HOLD)이 필요하다.
+  - **9-A 보충 — 개인 DB용 RAG 코드 개선(2026-12-09)**: 공용 service_role 키·`public` 스키마 대신 본인 DB 계정과 `DB_SCHEMA`로 적재·검색하도록 `scripts/personal_db.py`를 추가하고(`RAG_DB_BACKEND=personal`), `scripts/ingest.py`(`default_db`)와 `api/index.py`(`retrieve`)에서 선택하게 했다. 기본값(비어 있음)은 기존 REST 경로 그대로다. 개인 백엔드는 legacy Top-K(`poc_match_chunks`)만 지원하고 hybrid·다른 RPC·다른 테이블은 막는다(fail closed). 계정·스키마 불일치 시 연결을 거부한다.
+    - 권한: `extensions` 스키마 USAGE와 `vector` 타입 사용이 개인 계정에서 가능해졌음을 읽기 전용 조회로 확인했다(이전에는 불가였음).
+    - 테이블: `python -m scripts.personal_db --init`으로 `ax2_cyw0927.poc_chunks`에 `embedding vector(1536)` 컬럼을 추가했다(추가만 수행, 기존 청크 6행 유지, 현재 임베딩 0건).
+    - 합성 벡터 검증(실제 DB): 합성 행 2개(`SYN-1`, `SYN-2`)로 적재→Top-K 조회를 확인했다(순위 SYN-1 → SYN-2, 유사도 1.0 / 0.0, 임베딩 없는 실제 청크는 결과에서 제외). 합성 행 2개만 삭제해 정리했고 기존 6행은 그대로다. 외부 API 호출 없음.
+    - 테스트: 신규 14개(연결 격리, 파라미터화된 개인 스키마 SQL, 벡터 검증, 추가 전용 init, 개인 백엔드 선택 및 hybrid fail closed 등) 포함 `pytest` 368 passed.
+    - 남은 HOLD: 실제 임베딩 적재·LIVE 응답은 `OPENAI_API_KEY`·`CHAT_MODEL`(강사 제공)이 필요하다. 개인 스키마용 RPC 함수는 만들지 않았고 조회 SQL은 어댑터가 직접 실행한다.
   - 한계: 문자 수와 Dry-run PASS는 표·레이아웃 보존이나 답변 정확도를 보장하지 않는다. 실제 검색 품질(Hit@4)·답변 정확도·보류 적절성·지연·비용은 **NOT_RUN**.
 - **테스트/빌드 결과**:
   - `python -m pytest -q`: 350 passed (루트의 `db_*_test.py` 3개는 입력을 요구해 수집에서 제외하도록 `pytest.ini` 추가).
@@ -72,7 +78,8 @@
 | 개인 React UI(근거 표시) / build | PASS |
 | Supabase `poc_chunks` SQL(STEP 08) | NOT_RUN |
 | 청크 텍스트 적재(개인 스키마, 임베딩 없음) | PASS (6청크, 파일별 3건·페이지 1~3 확인) |
-| 실제 적재(임베딩)·LIVE 응답·LangSmith Trace·개발셋 기준선 | HOLD (키·벡터 권한·승인 필요) |
+| 9-A 보충: 개인 DB 백엔드·합성 벡터 검증·격리 테스트 | PASS (368 passed, 합성 벡터 순위 1.0/0.0, 기존 6행 유지) |
+| 실제 적재(임베딩)·LIVE 응답·LangSmith Trace·개발셋 기준선 | HOLD (OpenAI 키·CHAT_MODEL·승인 필요) |
 | 개인 브랜치 Push·PR | PASS (PR cyw0927/ai-agent-practice#1) |
 | Vercel 배포(health·MOCK) | PASS (프로젝트 `cyw0927_1`, 커밋 `2fb6400`) |
 | CRUD INSERT (로컬 화면) | PASS (HTTP 201, id=7) |
