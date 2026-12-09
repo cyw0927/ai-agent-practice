@@ -76,6 +76,9 @@ def default_embedder(*, client=None):
 
 
 def default_db(*, client=None):
+    from scripts.personal_db import PersonalDb, personal_backend
+    if personal_backend():  # RAG_DB_BACKEND=personal: personal account + DB_SCHEMA, no service_role key
+        return PersonalDb()
     from supabase import create_client
     from supabase.lib.client_options import SyncClientOptions
     # postgrest_client_retry=False: no automatic resend (by default postgrest-py retries GET/HEAD on 503/520
