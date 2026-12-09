@@ -20,6 +20,8 @@ def _placeholder_token(*parts):
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
+    # Force the mocked HTTP backend instead of a configured personal database.
+    monkeypatch.setenv("RAG_DB_BACKEND", "rest")
     real_connect = socket.socket.connect
 
     def loopback_only(sock, address, *a, **k):

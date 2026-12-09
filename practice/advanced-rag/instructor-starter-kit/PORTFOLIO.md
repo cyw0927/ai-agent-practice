@@ -86,3 +86,13 @@
 | CRUD INSERT (Vercel Production) | PASS (HTTP 201, id=8, 개인 스키마 DB에서 행 저장 확인) |
 | CRUD Read/Update/Delete (로컬 API, 개인 스키마) | PASS (id=9 생성→조회→수정→삭제, 404·422 확인) |
 | CRUD Read/Update/Delete (Vercel Production 화면) | NOT_RUN |
+
+
+## 2026-12-09 실제 RAG 및 회귀 확인
+
+- 개인 스키마의 기존 웹용 문서 조각 3개에만 `text-embedding-3-small` 임베딩을 추가했다. 개인 스키마 전체 6행 중 3행에 1536차원 벡터가 있으며, 기존 원문·출처를 보존했다.
+- LIVE 질문 1건: HTTP 200, `prevention`, 검색 후보 3개(웹용 PDF 3·1·2쪽), 임베딩 1회·채팅 1회. 답변의 점검 항목을 웹용 PDF 3쪽과 대조했으며, 이는 한 질문의 확인 결과다.
+- 채팅 모델 `gpt-6-luna`는 이전 실습에서 쓰던 모델로 시험했으며 강사 지정 모델 여부는 미확인이다. LangSmith는 합성 연결 확인만 완료했고 실제 문서 추적은 OFF, 개발셋 전체 기준선은 NOT_RUN이다.
+- 로컬 MOCK 화면: 질문 HTTP 200, 근거 없음 안내 및 JSON 확인. React 빌드 성공, 가상 DB 환경 회귀 검사 368건 통과.
+- 회귀 검사 중 테스트 2개가 개인 DB에 합성 행을 생성한 문제가 발생하여 해당 2행만 정리하고 기존 6행·임베딩 0개 상태를 복구했다. 모의 HTTP 테스트 두 곳에 개인 DB 선택 방지를 추가했으며 이후 실제 문서 임베딩 3개를 생성했다.
+- 실제 LIVE 모델 및 임베딩 호출은 별도 비용이 발생할 수 있다. Vercel Preview의 최신 커밋 반영은 미확인이다.

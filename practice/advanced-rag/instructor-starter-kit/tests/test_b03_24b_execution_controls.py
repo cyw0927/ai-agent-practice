@@ -28,6 +28,8 @@ DB_KEY = _fake_token('{"alg":"none"}', '{"role":"test"}', "unsigned")
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
+    # Keep mocked HTTP tests away from the personal PostgreSQL backend.
+    monkeypatch.setenv("RAG_DB_BACKEND", "rest")
     def refuse(*a, **k):
         raise AssertionError("real network access attempted")
     monkeypatch.setattr(socket.socket, "connect", refuse)
