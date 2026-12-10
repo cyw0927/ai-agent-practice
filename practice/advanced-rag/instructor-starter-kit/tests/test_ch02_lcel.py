@@ -45,3 +45,13 @@ def test_no_evidence_no_model(monkeypatch):
     monkeypatch.setattr(langchain_openai, "ChatOpenAI", fail)
     result = poc.specialist({"live": True, "evidence": []})
     assert "보류" in result["answer"]
+
+
+def test_citation_variants_and_unknown():
+    evidence = [{"id": "doc:1:0"}, {"id": "doc:2:0"}]
+    for text in ("내용 [doc:1:0]", "내용 [출처: `doc:1:0`]",
+                 "내용 [source ID: doc:1:0] [출처：doc:2:0]"):
+        assert poc.validate_citations(text, evidence)
+    for text in ("내용 [출처: other:1:0]", "내용 [doc:1:0] [other:1:0]",
+                 "내용 doc:1:0", "내용 [doc:1:0, other:1:0]"):
+        assert not poc.validate_citations(text, evidence)
