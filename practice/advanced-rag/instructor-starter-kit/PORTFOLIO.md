@@ -1,5 +1,7 @@
 # My Safety RAG Portfolio
 
+> **제출 필수**: 이 포트폴리오는 빠지면 안 되는 제출 항목이다(수강생 전달 사항, 강사 공지 원문은 미확인). 각 Chapter 작업 후 이 파일에 실제 실행한 결과만 PASS/FAIL/HOLD/NOT_RUN으로 기록한다.
+
 ## 한눈에 보기 (요약)
 
 **무엇을 만드나**: 산업안전 PDF를 근거로 질문에 답하고 출처(문서·페이지)를 보여주는 교육용 AI 서비스(RAG). 근거가 부족하면 답변을 보류한다. Chapter 01은 완성품이 아니라, 이후 개선을 비교하기 위한 **재현 가능한 기준선**을 만드는 단계다.
@@ -96,3 +98,18 @@
 - 로컬 MOCK 화면: 질문 HTTP 200, 근거 없음 안내 및 JSON 확인. React 빌드 성공, 가상 DB 환경 회귀 검사 368건 통과.
 - 회귀 검사 중 테스트 2개가 개인 DB에 합성 행을 생성한 문제가 발생하여 해당 2행만 정리하고 기존 6행·임베딩 0개 상태를 복구했다. 모의 HTTP 테스트 두 곳에 개인 DB 선택 방지를 추가했으며 이후 실제 문서 임베딩 3개를 생성했다.
 - 실제 LIVE 모델 및 임베딩 호출은 별도 비용이 발생할 수 있다. Vercel Preview의 최신 커밋 반영은 미확인이다.
+
+## Chapter 02 — Model / Prompt / LCEL (2026-12-09)
+
+상세 기록: `book/lessons/advanced-rag/chapter02/validation_cyw0927.md`
+
+| 항목 | 상태 |
+|---|---|
+| 기존 `lesson17_lab.py` Fixture 실습(메시지·프롬프트·LCEL·구조화 출력·batch/async/stream) | PASS (합성 데이터, 실제 모델 호출 아님, unittest 8개) |
+| 개인 RAG → Runnable 연결(`lesson17_rag_bridge.py`): `document_id`·`chunk_id`·`page_start`·`page_end` 보존 | PASS (합성 행 테스트 5개 + 개인 스키마 실제 6행 SELECT) |
+| 실제 벡터 검색 연결(임베딩 1회, 채팅 0) | PASS (웹용 PDF 3행 반환, 메타데이터 보존. 모델은 합성, 검색 품질은 미판정) |
+| 보충 가이드 B0~B6 | NOT_RUN (원문을 저장소·upstream 브랜치·Slack 공개 채널·Drive에서 찾지 못함. 강의 자료의 링크나 파일 필요) |
+| 2강 LIVE 모델 호출, LangSmith 자동 추적 | NOT_RUN |
+| Vercel 실제 RAG 연결 | NOT_RUN (공유 Vercel에 개인 DB 정보를 등록하지 말라는 수업 지침, 승인된 연결 방법 확인 필요) |
+
+PR cyw0927/ai-agent-practice#10 머지(`ea9f4a5`).
